@@ -12,8 +12,13 @@
 
 merging_lmQCM <- function(C, beta=0.4, minClusterSize=10){
   # Merge the overlapped networks
-  sizeC <- matrix(0, nrow = 0, ncol = length(C))
-  for (i in 1:length(C)){
+  if (length(C) == 0) {
+    message(" 0 Modules before merging.")
+    message(" 0 Modules remain after merging.")
+    return(list())
+  }
+  sizeC <- numeric(length(C))
+  for (i in seq_along(C)){
     sizeC[i] <- length(C[[i]])
   }
   res <- sort.int(sizeC, decreasing = TRUE, index.return=TRUE)
@@ -29,6 +34,10 @@ merging_lmQCM <- function(C, beta=0.4, minClusterSize=10){
   currentInd <- 0
 
   message(sprintf(" %d Modules before merging.", length(C)))
+  if (length(mergedCluster) == 0) {
+    message(" 0 Modules remain after merging.")
+    return(list())
+  }
   while (mergeOccur == 1) {
     mergeOccur <- 0
     while (currentInd < length(mergedCluster)){
@@ -49,8 +58,8 @@ merging_lmQCM <- function(C, beta=0.4, minClusterSize=10){
         # message(sprintf("The length of merged Cluster: %d", length(mergedCluster)))
       }
     }
-    sizeMergedCluster <- matrix(0, nrow = 0, ncol = length(mergedCluster))
-    for (i in 1 : length(mergedCluster)) {
+    sizeMergedCluster <- numeric(length(mergedCluster))
+    for (i in seq_along(mergedCluster)) {
       sizeMergedCluster[i] <- length(mergedCluster[[i]])
     }
     res <- sort.int(sizeMergedCluster, decreasing = TRUE, index.return=TRUE)
@@ -59,7 +68,7 @@ merging_lmQCM <- function(C, beta=0.4, minClusterSize=10){
     mergedCluster <- mergedCluster[sortMergedInd]
     currentInd <- 0
   }
-  for (i in 1:length(mergedCluster)){
+  for (i in seq_along(mergedCluster)){
     mergedCluster[[i]] <- unname(mergedCluster[[i]])
   }
   message(sprintf(" %d Modules remain after merging.", length(mergedCluster)))
