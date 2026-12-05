@@ -37,33 +37,41 @@ lmQCM <- function(data_in,gamma=0.55,t=1,lambda=1,beta=0.4,minClusterSize=10,CCm
   }
 
   if(normalization){
-    # Normalization
+    # Normalization requires non-negative degrees (D^{-1/2} W D^{-1/2})
     D <- rowSums(cMatrix)
-    D.half <- 1/sqrt(D)
+    if (any(D < 0, na.rm = TRUE)) {
+      warning("Negative row sums in correlation matrix; taking abs(cMatrix) before normalization.")
+      cMatrix <- abs(cMatrix)
+      D <- rowSums(cMatrix)
+    }
+    D.half <- ifelse(!is.na(D) & D > 0, 1/sqrt(D), 0)
 
-    cMatrix <- apply(cMatrix, 2, function(x) x*D.half )
-    cMatrix <- t(apply(cMatrix, 1, function(x) x*D.half ))
+    cMatrix <- sweep(cMatrix, 1L, D.half, "*")
+    cMatrix <- sweep(cMatrix, 2L, D.half, "*")
   }
 
   C <- localMaximumQCM(cMatrix, gamma, t, lambda)
 
   clusters <- merging_lmQCM(C, beta, minClusterSize)
   # map rownames to clusters
-  clusters.names = list()
-  for (i in 1:length(clusters)){
+  nClusters <- length(clusters)
+  clusters.names <- vector("list", nClusters)
+  rn <- rownames(data_in)
+  for (i in seq_len(nClusters)){
     mc = clusters[[i]]
-    clusters.names[[i]] = rownames(data_in)[mc]
+    if (!is.null(rn)) {
+      clusters.names[[i]] = rn[mc]
+    }
   }
   # calculate eigengene
-  eigengene.matrix <- matrix(0, nrow = length(clusters), ncol = dim(data_in)[2]) # Clusters * Samples
+  eigengene.matrix <- matrix(0, nrow = nClusters, ncol = dim(data_in)[2]) # Clusters * Samples
 
-  for (i in 1:(length(clusters.names))) {
-    geneID <- as.matrix(clusters.names[[i]])
-    X <- data_in[geneID,]
+  for (i in seq_len(nClusters)) {
+    X <- data_in[clusters[[i]], , drop = FALSE]
     mu <- rowMeans(X)
     stddev <- rowSds(as.matrix(X), na.rm=TRUE) # standard deviation with 1/(n-1)
     XNorm <- sweep(X,1,mu) # normalize X
-    XNorm <- apply(XNorm, 2, function(x) x/stddev)
+    XNorm <- sweep(as.matrix(XNorm), 1L, stddev, "/")
     SVD <- svd(XNorm)
     eigenvector.first = SVD$v[,1]
 

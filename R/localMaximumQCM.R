@@ -27,14 +27,19 @@ localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1){
   #     maxW <- rbind(maxW, maxV[i])
   #   }
   # }
-  lm.ind <- which(maxV == sapply(maxInd, function(x) max(cMatrix[x,])))
+  lm.ind <- which(maxV > 0 & maxV == sapply(maxInd, function(x) max(cMatrix[x,])))
+  if (length(lm.ind) == 0) {
+    message("Number of Maximum Edges: 0")
+    message(" Calculation Finished.")
+    return(C)
+  }
   maxEdges <- cbind(maxInd[lm.ind], lm.ind)
   maxW <- maxV[lm.ind]
 
   res <- sort.int(maxW, decreasing = TRUE, index.return=TRUE)
   sortMaxV <- res$x
   sortMaxInd <- res$ix
-  sortMaxEdges <- maxEdges[sortMaxInd,]
+  sortMaxEdges <- maxEdges[sortMaxInd, , drop = FALSE]
   message(sprintf("Number of Maximum Edges: %d", length(sortMaxInd)))
 
   currentInit <- 1
@@ -61,8 +66,8 @@ localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1){
         remainInd <- setdiff(totalInd, newCluster)
         # C = setdiff(A,B) for vectors A and B, returns the values in A that
         # are not in B with no repetitions. C will be sorted.
-        while (addingMode == 1) {
-          neighborWeights <- colSums(cMatrix[newCluster, remainInd])
+        while (addingMode == 1 && length(remainInd) > 0) {
+          neighborWeights <- colSums(cMatrix[newCluster, remainInd, drop = FALSE])
           maxNeighborWeight <- max(neighborWeights)
           maxNeighborInd <- which.max(neighborWeights)
           c_v = maxNeighborWeight/nCp;
