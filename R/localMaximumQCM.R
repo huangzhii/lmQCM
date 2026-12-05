@@ -5,13 +5,20 @@
 #' @param gamma gamma value (default = 0.55)
 #' @param t t value (default = 1)
 #' @param lambda lambda value (default = 1)
+#' @param edgeCoverage logical; if TRUE, skip a local-maximal seed edge only when
+#'   both endpoints belong to the same previously identified module (Zhang & Huang
+#'   2014, Algorithm 1 Line 3). If FALSE (default), preserve legacy vertex-coverage
+#'   behavior (skip if either endpoint appeared in any previous module).
 #' @return An unmerged clusters group 'C'
 #' @import genefilter
 #' @import Biobase
 #' @import progress
 #' @import stats
 #' @export
-localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1){
+localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1, edgeCoverage = FALSE){
+  if (!is.logical(edgeCoverage) || length(edgeCoverage) != 1L || is.na(edgeCoverage)) {
+    stop("edgeCoverage must be a single non-NA logical value (TRUE or FALSE).")
+  }
   C <- list()
   nRow <- nrow(cMatrix)
   maxV <- apply(cMatrix, 2, max)
@@ -41,6 +48,7 @@ localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1){
   noNewInit <- 0
 
   nodesInCluster <- matrix(0, nrow = 0, ncol = 1)
+  nodeClusters <- if (edgeCoverage) vector("list", nRow) else NULL
 
   pb <- progress_bar$new(format = " Calculating [:bar] :percent eta: :eta",
                          total = length(sortMaxInd), clear = F, width=60)
@@ -52,7 +60,14 @@ localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1){
       noNewInit <- 1
     }
     else {
-      if ( (is.element(sortMaxEdges[currentInit, 1], nodesInCluster) == FALSE) & is.element(sortMaxEdges[currentInit, 2], nodesInCluster) == FALSE) {
+      u <- sortMaxEdges[currentInit, 1]
+      v <- sortMaxEdges[currentInit, 2]
+      shouldStart <- if (edgeCoverage) {
+        (u != v) && !any(nodeClusters[[u]] %in% nodeClusters[[v]])
+      } else {
+        (is.element(u, nodesInCluster) == FALSE) & (is.element(v, nodesInCluster) == FALSE)
+      }
+      if (shouldStart) {
         newCluster <- sortMaxEdges[currentInit, ]
         addingMode <- 1
         currentDensity <- sortMaxV[currentInit]
@@ -79,6 +94,12 @@ localMaximumQCM <- function (cMatrix, gamma = 0.55, t = 1, lambda = 1){
         }
         nodesInCluster <- c(nodesInCluster, newCluster)
         C <- c(C, list(newCluster))
+        if (edgeCoverage) {
+          cid <- length(C)
+          for (nd in newCluster) {
+            nodeClusters[[nd]] <- c(nodeClusters[[nd]], cid)
+          }
+        }
       }
     }
     currentInit <- currentInit + 1

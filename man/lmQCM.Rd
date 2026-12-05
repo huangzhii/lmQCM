@@ -13,7 +13,8 @@ lmQCM(
   minClusterSize = 10,
   CCmethod = "pearson",
   positiveCorrelation = F,
-  normalization = F
+  normalization = F,
+  edgeCoverage = F
 )
 }
 \arguments{
@@ -34,6 +35,10 @@ lmQCM(
 \item{positiveCorrelation}{This determines if correlation matrix should convert to positive (with abs function) or not.}
 
 \item{normalization}{Determine if normalization is needed on massive correlation coefficient matrix.}
+
+\item{edgeCoverage}{Logical; forwarded to \code{localMaximumQCM}. If TRUE, apply
+Algorithm 1 Line 3 edge coverage (skip seed edge only when both endpoints are in
+the same prior module); default FALSE preserves legacy vertex-coverage behavior.}
 }
 \value{
 QCMObject - An S4 Class with lmQCM results

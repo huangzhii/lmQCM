@@ -4,7 +4,7 @@
 \alias{localMaximumQCM}
 \title{localMaximumQCM: Subroutine for Creating Gene Clusters}
 \usage{
-localMaximumQCM(cMatrix, gamma = 0.55, t = 1, lambda = 1)
+localMaximumQCM(cMatrix, gamma = 0.55, t = 1, lambda = 1, edgeCoverage = FALSE)
 }
 \arguments{
 \item{cMatrix}{a correlation matirx}
@@ -14,6 +14,11 @@ localMaximumQCM(cMatrix, gamma = 0.55, t = 1, lambda = 1)
 \item{t}{t value (default = 1)}
 
 \item{lambda}{lambda value (default = 1)}
+
+\item{edgeCoverage}{logical; if TRUE, skip a local-maximal seed edge only when
+both endpoints belong to the same previously identified module (Zhang & Huang
+2014, Algorithm 1 Line 3). If FALSE (default), preserve legacy vertex-coverage
+behavior (skip if either endpoint appeared in any previous module).}
 }
 \value{
 An unmerged clusters group 'C'
