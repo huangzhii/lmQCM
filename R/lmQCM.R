@@ -12,6 +12,9 @@ setClass("QCMObject", representation(clusters.id = "list", clusters.names = "lis
 #' @param CCmethod Methods for correlation coefficient calculation (default = "pearson"). Users can also pick "spearman".
 #' @param positiveCorrelation This determines if correlation matrix should convert to positive (with abs function) or not.
 #' @param normalization Determine if normalization is needed on massive correlation coefficient matrix.
+#' @param edgeCoverage Logical; forwarded to \code{localMaximumQCM}. If TRUE, apply
+#'   Algorithm 1 Line 3 edge coverage (skip seed edge only when both endpoints are in
+#'   the same prior module); default FALSE preserves legacy vertex-coverage behavior.
 #' @return QCMObject - An S4 Class with lmQCM results
 #'
 #' @examples
@@ -27,7 +30,7 @@ setClass("QCMObject", representation(clusters.id = "list", clusters.names = "lis
 #' @import stats
 #' @import methods
 #' @export
-lmQCM <- function(data_in,gamma=0.55,t=1,lambda=1,beta=0.4,minClusterSize=10,CCmethod="pearson",positiveCorrelation=F,normalization=F) {
+lmQCM <- function(data_in,gamma=0.55,t=1,lambda=1,beta=0.4,minClusterSize=10,CCmethod="pearson",positiveCorrelation=F,normalization=F,edgeCoverage=F) {
   message("Calculating massive correlation coefficient ...")
   cMatrix <- cor(t(data_in), method = CCmethod)
   diag(cMatrix) <- 0
@@ -45,7 +48,7 @@ lmQCM <- function(data_in,gamma=0.55,t=1,lambda=1,beta=0.4,minClusterSize=10,CCm
     cMatrix <- t(apply(cMatrix, 1, function(x) x*D.half ))
   }
 
-  C <- localMaximumQCM(cMatrix, gamma, t, lambda)
+  C <- localMaximumQCM(cMatrix, gamma, t, lambda, edgeCoverage = edgeCoverage)
 
   clusters <- merging_lmQCM(C, beta, minClusterSize)
   # map rownames to clusters
